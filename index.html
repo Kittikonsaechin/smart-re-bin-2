@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Re-Bin</title>
+<style>
+:root{
+  --bg:#eef3f7;
+  --card:#ffffff;
+  --text:#12202f;
+  --muted:#6f7f90;
+  --shadow:0 18px 50px rgba(20,35,55,.12);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  color:var(--text);
+  background:
+    radial-gradient(circle at 10% 10%,rgba(59,130,246,.10),transparent 28%),
+    radial-gradient(circle at 90% 5%,rgba(16,185,129,.10),transparent 24%),
+    var(--bg);
+}
+.wrap{max-width:1180px;margin:auto;padding:30px 18px 50px}
+.hero{
+  background:linear-gradient(135deg,#0b2239,#123b5e 55%,#0c6b68);
+  border-radius:28px;padding:30px;color:#fff;box-shadow:var(--shadow);
+  position:relative;overflow:hidden
+}
+.hero:after{
+  content:"";position:absolute;width:250px;height:250px;border:1px solid rgba(255,255,255,.13);
+  border-radius:50%;right:-70px;top:-90px
+}
+.brand{display:flex;gap:14px;align-items:center}
+.logo{
+  width:56px;height:56px;border-radius:18px;
+  display:grid;place-items:center;background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.20);font-size:30px
+}
+h1{margin:0;font-size:clamp(28px,5vw,48px)}
+.sub{margin:8px 0 0;color:#d7e7f3}
+.panel{
+  margin-top:22px;background:var(--card);border-radius:28px;padding:22px;box-shadow:var(--shadow)
+}
+.instructions{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap
+}
+.instructions h2{margin:0;font-size:20px}
+.instructions p{margin:4px 0 0;color:var(--muted)}
+.status{
+  min-width:240px;padding:14px 18px;border-radius:16px;background:#f2f6f9;
+  font-weight:700;text-align:center
+}
+.status.ok{background:#e9fbf2;color:#0a7a46}
+.status.bad{background:#fff0f0;color:#b42318}
+.grid{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:22px
+}
+.bin-card{
+  border:0;background:#f8fafc;border-radius:24px;padding:18px 14px 20px;
+  cursor:pointer;transition:.25s;position:relative;min-height:365px
+}
+.bin-card:hover{transform:translateY(-6px);box-shadow:0 14px 35px rgba(15,30,50,.12)}
+.bin-card.active{outline:3px solid rgba(17,24,39,.12);transform:translateY(-5px)}
+.label{font-size:18px;font-weight:800;margin-bottom:10px}
+.small{font-size:12px;color:var(--muted);margin-top:8px}
+
+.bin{
+  width:170px;height:250px;margin:8px auto 4px;position:relative;
+  perspective:700px
+}
+.bin .lid-wrap{
+  position:absolute;left:8px;top:20px;width:154px;height:42px;
+  transform-style:preserve-3d;transform-origin:10px 35px;transition:.55s cubic-bezier(.2,.75,.2,1)
+}
+.bin.open .lid-wrap{transform:rotateX(-68deg) translateY(-8px)}
+.lid{
+  height:34px;border-radius:20px 20px 12px 12px;
+  background:linear-gradient(#414d5b,#1f2937);
+  box-shadow:inset 0 -4px 0 rgba(0,0,0,.16),0 6px 10px rgba(0,0,0,.18);
+  position:relative
+}
+.sensor{
+  position:absolute;left:50%;top:7px;transform:translateX(-50%);
+  width:32px;height:10px;border-radius:8px;background:#0b1118;
+  box-shadow:0 0 0 3px rgba(255,255,255,.08)
+}
+.sensor:after{
+  content:"";position:absolute;width:6px;height:6px;border-radius:50%;
+  background:#42f59e;right:4px;top:2px;box-shadow:0 0 10px #42f59e
+}
+.body{
+  position:absolute;left:16px;top:52px;width:138px;height:186px;
+  border-radius:18px 18px 27px 27px;
+  background:linear-gradient(90deg,rgba(255,255,255,.20),rgba(255,255,255,0) 28%),
+             linear-gradient(145deg,var(--c1),var(--c2));
+  box-shadow:inset -10px 0 18px rgba(0,0,0,.11),0 16px 25px rgba(0,0,0,.18);
+  overflow:hidden
+}
+.body:after{
+  content:"";position:absolute;left:20px;right:20px;bottom:18px;height:8px;
+  border-radius:8px;background:rgba(255,255,255,.22)
+}
+.face{
+  position:absolute;left:15px;right:15px;top:30px;background:rgba(255,255,255,.91);
+  border-radius:17px;padding:14px 8px;text-align:center;box-shadow:0 6px 14px rgba(0,0,0,.10)
+}
+.icon{font-size:38px;line-height:1}
+.face b{display:block;margin-top:7px;font-size:15px}
+.slot{
+  width:80px;height:10px;border-radius:20px;background:rgba(8,18,28,.40);
+  margin:12px auto 0
+}
+.foot{
+  position:absolute;left:30px;right:30px;bottom:0;height:18px;
+  border-radius:6px 6px 12px 12px;background:#1f2937
+}
+.light{
+  position:absolute;right:18px;top:65px;width:10px;height:10px;border-radius:50%;
+  background:#9aa5b1;box-shadow:0 0 0 3px rgba(255,255,255,.28)
+}
+.bin.open .light{background:#34d399;box-shadow:0 0 14px #34d399}
+.choice{
+  width:100%;margin-top:8px;border:0;border-radius:14px;padding:12px 8px;
+  color:#fff;font-weight:800;cursor:pointer;background:linear-gradient(135deg,var(--c1),var(--c2))
+}
+.selector{
+  margin-top:24px;padding:18px;border-radius:22px;background:#f7fafc
+}
+.selector h3{margin:0 0 12px}
+.items{display:flex;gap:10px;flex-wrap:wrap}
+.item{
+  border:1px solid #dce5ec;background:white;padding:10px 13px;border-radius:999px;
+  cursor:pointer;font-weight:700
+}
+.item.selected{background:#152d42;color:white;border-color:#152d42}
+.footer{margin-top:16px;text-align:center;color:var(--muted);font-size:12px}
+
+@media (max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){
+  .grid{grid-template-columns:1fr}
+  .bin-card{min-height:330px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <div class="brand">
+      <div class="logo">♻️</div>
+      <div>
+        <h1>Smart Re-Bin</h1>
+        <p class="sub">ระบบจำลองถังขยะอัจฉริยะ ตรวจสอบประเภทก่อนเปิดฝา</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="instructions">
+      <div>
+        <h2>เลือกขยะก่อน แล้วเลือกถังที่ต้องการทิ้ง</h2>
+        <p>ระบบจะตรวจสอบว่าขยะตรงกับประเภทถังหรือไม่</p>
+      </div>
+      <div id="status" class="status">พร้อมตรวจสอบ</div>
+    </div>
+
+    <div class="selector">
+      <h3>ตัวอย่างขยะ</h3>
+      <div class="items">
+        <button class="item" data-type="organic">🍌 เปลือกกล้วย</button>
+        <button class="item" data-type="recycle">🥤 ขวดพลาสติก</button>
+        <button class="item" data-type="general">🧻 กระดาษทิชชูใช้แล้ว</button>
+        <button class="item" data-type="hazard">🔋 ถ่านไฟฉาย</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <article class="bin-card" data-type="organic">
+        <div class="label">ขยะเปียก / อินทรีย์</div>
+        <div class="bin" style="--c1:#3cb371;--c2:#177245">
+          <div class="lid-wrap"><div class="lid"><div class="sensor"></div></div></div>
+          <div class="body">
+            <div class="light"></div>
+            <div class="face"><div class="icon">🍃</div><b>ORGANIC</b><div class="slot"></div></div>
+          </div>
+          <div class="foot"></div>
+        </div>
+        <button class="choice" style="--c1:#3cb371;--c2:#177245">ทิ้งลงถังนี้</button>
+        <div class="small">เศษอาหาร ผัก ผลไม้ ใบไม้</div>
+      </article>
+
+      <article class="bin-card" data-type="recycle">
+        <div class="label">ขยะรีไซเคิล</div>
+        <div class="bin" style="--c1:#f5c542;--c2:#d79c00">
+          <div class="lid-wrap"><div class="lid"><div class="sensor"></div></div></div>
+          <div class="body">
+            <div class="light"></div>
+            <div class="face"><div class="icon">♻️</div><b>RECYCLE</b><div class="slot"></div></div>
+          </div>
+          <div class="foot"></div>
+        </div>
+        <button class="choice" style="--c1:#f5c542;--c2:#d79c00">ทิ้งลงถังนี้</button>
+        <div class="small">กระดาษ ขวด พลาสติก กระป๋อง</div>
+      </article>
+
+      <article class="bin-card" data-type="general">
+        <div class="label">ขยะทั่วไป</div>
+        <div class="bin" style="--c1:#3a8bd9;--c2:#155c9b">
+          <div class="lid-wrap"><div class="lid"><div class="sensor"></div></div></div>
+          <div class="body">
+            <div class="light"></div>
+            <div class="face"><div class="icon">🗑️</div><b>GENERAL</b><div class="slot"></div></div>
+          </div>
+          <div class="foot"></div>
+        </div>
+        <button class="choice" style="--c1:#3a8bd9;--c2:#155c9b">ทิ้งลงถังนี้</button>
+        <div class="small">ขยะที่รีไซเคิลไม่ได้และไม่อันตราย</div>
+      </article>
+
+      <article class="bin-card" data-type="hazard">
+        <div class="label">ขยะอันตราย</div>
+        <div class="bin" style="--c1:#ef5350;--c2:#a81f24">
+          <div class="lid-wrap"><div class="lid"><div class="sensor"></div></div></div>
+          <div class="body">
+            <div class="light"></div>
+            <div class="face"><div class="icon">⚠️</div><b>HAZARDOUS</b><div class="slot"></div></div>
+          </div>
+          <div class="foot"></div>
+        </div>
+        <button class="choice" style="--c1:#ef5350;--c2:#a81f24">ทิ้งลงถังนี้</button>
+        <div class="small">ถ่านไฟฉาย หลอดไฟ สารเคมี</div>
+      </article>
+    </div>
+
+    <div class="footer">Smart Re-Bin • Prototype UI</div>
+  </section>
+</div>
+
+<script>
+let selected = null;
+const statusBox = document.getElementById('status');
+
+document.querySelectorAll('.item').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.item').forEach(x=>x.classList.remove('selected'));
+    btn.classList.add('selected');
+    selected = btn.dataset.type;
+    statusBox.className='status';
+    statusBox.textContent='เลือกขยะแล้ว — กรุณาเลือกถัง';
+    document.querySelectorAll('.bin').forEach(b=>b.classList.remove('open'));
+  });
+});
+
+document.querySelectorAll('.bin-card').forEach(card=>{
+  card.querySelector('.choice').addEventListener('click',()=>{
+    document.querySelectorAll('.bin-card').forEach(x=>x.classList.remove('active'));
+    card.classList.add('active');
+    document.querySelectorAll('.bin').forEach(b=>b.classList.remove('open'));
+
+    if(!selected){
+      statusBox.className='status bad';
+      statusBox.textContent='กรุณาเลือกตัวอย่างขยะก่อน';
+      return;
+    }
+
+    if(selected === card.dataset.type){
+      card.querySelector('.bin').classList.add('open');
+      statusBox.className='status ok';
+      statusBox.textContent='✓ ประเภทถูกต้อง — เปิดฝาถัง';
+      setTimeout(()=>card.querySelector('.bin').classList.remove('open'),3000);
+    }else{
+      statusBox.className='status bad';
+      statusBox.textContent='✕ ผิดประเภท — ฝาถังไม่เปิด';
+    }
+  });
+});
+</script>
+</body>
+</html>
